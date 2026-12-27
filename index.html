@@ -165,6 +165,22 @@ nav .find-link{gap:.44em}
 .contents .group:first-of-type .ticket{align-self:start}
 .contents .day .tape{min-width:0}
 a:hover .gray{color:var(--ink)}
+
+.passage,.hit{position:relative}
+.copy-quote{border:0;background:transparent;color:var(--ink);font:inherit;cursor:pointer;opacity:0;position:absolute;right:-30px;top:0;width:28px;height:28px;padding:5px;border-radius:2px;transition:opacity .15s,background .15s}
+.copy-quote svg{display:block;width:17px;height:17px}
+.passage:hover>.copy-quote,.hit:hover>.copy-quote,.copy-quote:focus-visible,.copy-quote[data-status]{opacity:.85}
+.copy-quote:hover,.copy-quote:focus-visible{background:var(--paper)}
+.copy-quote[data-status]::after{content:attr(data-status);position:absolute;right:0;top:-2em;white-space:nowrap;line-height:1.4;padding:.18em .5em;background:var(--paper);font-size:13px;color:var(--ink)}
+.copy-all{max-width:min(35em,calc(100% - 44px));margin:1em auto 0;text-align:right}
+.copy-whole{position:relative;right:auto;top:auto;width:auto;height:auto;display:inline-flex;align-items:center;gap:6px;opacity:.38;font-size:.73em;padding:6px}
+.copy-whole:hover,.copy-whole:focus-visible{opacity:1}
+.copy-whole svg{width:15px;height:15px}
+@media (hover:none),(pointer:coarse){.copy-quote{opacity:.27}}
+@media(max-width:850px){.passage>.copy-quote,.hit>.copy-quote{position:relative;right:auto;top:auto;display:block;margin-left:auto;margin-top:1px;height:23px;width:25px;padding:3px}.copy-quote svg{margin:auto}}
+.hit .kind{font-size:.77em;color:#666;margin-left:.5em}
+.finder .shown{font-size:.8em;color:#777;text-align:center;margin:1.2em auto .6em}
+.more[hidden],.shown[hidden]{display:none}
 </style>
 </head><body>
 <nav aria-label="Чтения"></nav>
@@ -275,8 +291,29 @@ function enhance(area=document){
  },{rootMargin:'950px'}):null)
  area.querySelectorAll('.ribbon:not([data-ready])').forEach((el,i)=>{el.dataset.ready="";if(i<4||!obs)render(el);else obs.observe(el)})
 }
-function prose(ps,daily){
- return '<article>'+ps.map((p,i)=>'<div class="passage"'+(daily?' id="q'+(i+1)+'"':'')+'><p class="ribbon '+(p.role==='heading'?'chapter':'')+'">'+esc(p.text)+'</p>'+(daily&&p.signature?'<p class="signed">'+urls(searchLink(authorName(p.signature),'author'),paper(p.signature,'gray'))+'</p>':'')+'</div>').join('')+'</article>'
+
+const copies=new Map();let copySeq=0
+function quoteText(t,a=''){return '«'+String(t).trim()+'»'+(String(a).trim()?'\n— '+String(a).trim().replace(/\.$/,''):'')}
+function copyButton(value,label='Копировать цитату',whole=false){
+ const id=++copySeq;copies.set(id,value)
+ return '<button type="button" class="copy-quote'+(whole?' copy-whole':'')+'" data-copy="'+id+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>'+(whole?'<span>'+esc(label)+'</span>':'')+'</button>'
+}
+function copyAll(value,label){return '<div class="copy-all">'+copyButton(value,label,true)+'</div>'}
+root.addEventListener?.('click',async e=>{
+ const btn=e.target.closest?.('[data-copy]');if(!btn)return
+ const value=copies.get(+btn.dataset.copy);if(!value)return
+ let ok=false
+ try{await navigator.clipboard.writeText(value);ok=true}catch{
+  const area=document.createElement('textarea');area.value=value;area.style.cssText='position:fixed;left:-10000px;top:0';document.body.append(area);area.select()
+  try{ok=document.execCommand('copy')}catch{}area.remove()
+ }
+ const label=btn.getAttribute('aria-label')
+ btn.dataset.status=ok?'Скопировано':'Не удалось скопировать';btn.setAttribute('aria-label',btn.dataset.status)
+ setTimeout(()=>{delete btn.dataset.status;btn.setAttribute('aria-label',label)},1600)
+})
+
+function prose(ps,daily,author="",part=1){
+ return '<article>'+ps.map((p,i)=>'<div class="passage"'+(daily?' id="q'+(i+1)+'"':' id="part'+part+'-r'+(i+1)+'"')+'><p class="ribbon '+(p.role==='heading'?'chapter':'')+'">'+esc(p.text)+'</p>'+(daily&&p.signature?'<p class="signed">'+urls(searchLink(authorName(p.signature),'author'),paper(p.signature,'gray'))+'</p>':'')+copyButton(quoteText(p.text,daily?p.signature:author))+'</div>').join('')+'</article>'
 }
 function pager(prev,next,noun){
  return '<footer>'+[prev,next].map((url,i)=>url?urls(url,i?'&gt;':'&lt;','aria-label="'+(i?'Следующ':'Предыдущ')+(noun==='день'?'ий день':'ая неделя')+'"'):'<span></span>').join('')+'</footer>'
@@ -288,9 +325,9 @@ const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/g
 const topicName=s=>({'Единения':'Единение','Приближений Царства Божия':'Приближение Царства Божия','Приближение царства Божия':'Приближение Царства Божия'}[s]||s)
 const variants=new Map()
 for(const names of [
- 'Марк Аврелий|Марку Аврелию','Конфуций|Конфуцию','Паскаль|Паскалю','Гёте|Гете','Сенека|Сенеке','Эпиктет|Эпиктету','Кант|Канту',
- 'Джон Рёскин|Рёскин|Рёскину|Джону Рёскину','Иосиф Мадзини|Мадзини','Амиель|Амиелю','Эмерсон|Эмерсону','Генри Джордж|Генри Джорджу',
- 'Лао-Тсе|Лao-Тсе|Лao-Tce|Лао-цзы|Лао-тзе','Карлейль|Карлейл|Карлейлю','Лихтенберг|Лихтенбергу','Шопенгауэр|Шопенгауэру',
+ 'Марк Аврелий|Марку Аврелию|Марка Аврелия','Конфуций|Конфуцию|Конфуция','Лев Толстой|Толстой|Л. Н. Толстой|Л. Толстой|Лев Николаевич Толстой|Льва Толстого','Платон|Платона','Аристотель|Аристотеля','Паскаль|Паскалю','Гёте|Гете','Сенека|Сенеке','Эпиктет|Эпиктету','Кант|Канту',
+ 'Джон Рёскин|Рёскин|Рёскину|Джону Рёскину|Джона Рёскина|Раскин|Джон Раскин','Иосиф Мадзини|Мадзини','Амиель|Амиелю','Эмерсон|Эмерсону','Генри Джордж|Генри Джорджу',
+ 'Лао-Тсе|Лao-Тсе|Лao-Tce|Лао-цзы|Лао-тзе|Лао Цзы|Лао Тсэ','Карлейль|Карлейл|Карлейлю','Лихтенберг|Лихтенбергу','Шопенгауэр|Шопенгауэру',
  'Сократ|Сократу','Цицерон|Цицерону','Лессинг|Лессингу','Иоанн Златоуст|Иоанну Златоусту','Талмуд|Талмуду','Гоголь|Гоголю',
  'Плутарх|Плутарху','Чаннинг|Чаннингу','Спиноза|Спинозе','Фенелон|Фенелону','Гераклит|Гераклиту','Бэкон|Бэкону',
  'Мильтон|Мильтону','Дхаммапада|Буддийская мудрость Дхаммапада','Карпентер|Карпентеру','Ламартин|Ламартину'
@@ -303,8 +340,19 @@ function authorName(s){
  return variants.get(normalize(name))||name||'Без автора'
 }
 const searchLink=(term='',by='')=>'?search='+encodeURIComponent(term)+(by?'&by='+by:'')+(year!==2027?'&y='+year:'')
+
+function wordStem(s){
+ return s.length<5?s:s.replace(/(?:иями|ями|ами|ого|ему|ому|ыми|ими|ией|остью|ости|иях|ах|ях|ов|ев|ей|ом|ем|ой|ою|ую|юю|ая|яя|ое|ее|ые|ие|ам|ям|им|ым|ью|ь|а|я|у|ю|ы|и|е|о)$/u,'')
+}
+function matches(q,t,loose=true){
+ if(!q||!t)return false
+ if(t.includes(q))return true
+ if(!loose)return false
+ const ts=t.split(' ')
+ return q.split(' ').every(w=>ts.some(v=>w===v||(w.length>=4&&(v.startsWith(w)||(wordStem(w).length>=4&&wordStem(w)===wordStem(v))))))
+}
 function searchPage(index,days,weekOf){
- const all=[],authors=new Map(),topics=new Map()
+ const all=[],authors=new Map(),topics=new Map(),works=[]
  const add=(map,key,label,rec)=>{
   if(!map.has(key))map.set(key,{name:label,items:[]})
   map.get(key).items.push(rec)
@@ -318,26 +366,38 @@ function searchPage(index,days,weekOf){
    add(authors,rec.ak,author,rec);add(topics,rec.tk,topic,rec)
   }
  }
+ for(const key of Object.keys(index.weeks).sort()){
+  const n=weeks.find(w=>bookKey(year,w.number,Object.keys(index.weeks).sort())===key)?.number||weekOf(key)
+  for(const [j,w] of (data['text/w'+key]||[]).entries()){
+   const ps=w.paragraphs.filter(p=>p.role!=='signature'||p.text.trim()!==w.author.trim())
+   const author=authorName(w.author),ak=normalize(author)
+   const rec={weekly:true,day:key,author,ak,raw:normalize(w.author),topic:w.title,tk:normalize(w.title),ps,link:route(year,n,key)+'#part'+(j+1),copy:w.title+'\n\n'+quoteText(ps.map(p=>p.text).join('\n\n'),w.author)}
+   works.push(rec);add(authors,ak,author,rec)
+  }
+ }
  const filters=[['','Все'],['author','Авторы'],['topic','Темы'],['text','Текст']]
  let by=filters.find(([v])=>v===params.get('by'))?.[0]||''
  root.className='finder'
- root.innerHTML='<form role="search"><div class="field"><input type="search" aria-label="Автор, тема или слова из цитаты" placeholder="Автор, тема или слова из цитаты" autocomplete="off" spellcheck="false" maxlength="160" enterkeyhint="search"><button type="button" class="erase" aria-label="Очистить поиск">×</button></div><div class="filters">'+filters.map(([v,t])=>'<button type="button" aria-label="'+t+'" data-by="'+v+'">'+paper(t)+'</button>').join('')+'</div></form><p class="count" role="status"></p><div class="matches"></div><article></article><button type="button" class="more" aria-label="Показать ещё">'+paper('Показать ещё')+'</button>'
+ root.innerHTML='<form role="search"><div class="field"><input type="search" aria-label="Автор, тема или слова из цитаты" placeholder="Автор, тема или слова из цитаты" autocomplete="off" spellcheck="false" maxlength="160" enterkeyhint="search"><button type="button" class="erase" aria-label="Очистить поиск">×</button></div><div class="filters">'+filters.map(([v,t])=>'<button type="button" aria-label="'+t+'" data-by="'+v+'">'+paper(t)+'</button>').join('')+'</div></form><p class="count" role="status"></p><div class="matches"></div><article></article><p class="shown" hidden></p><button type="button" class="more" aria-label="Показать ещё">'+paper('Показать ещё')+'</button>'
  const $=s=>root.querySelector(s),field=$('input'),more=$('.more'),article=$('article'),labels=$('.matches')
  field.value=(params.get('search')||'').slice(0,160)
  let result=[],offset=0,timer
  function append(){
-  const batch=result.slice(offset,offset+12)
-  article.insertAdjacentHTML('beforeend',batch.map(({day,i,p,author,topic})=>{
-   const link=dayLink(day,weekOf(day))+'#q'+(i+1)
-   return '<div class="hit">'+urls(link,paper(dateName(day),'lit'),'class="hitdate" aria-label="'+dateName(day)+'"')+' '+urls(searchLink(topic,'topic'),paper(topic),'aria-label="'+esc(topic)+'"')+
-    '<p class="ribbon">'+esc(p.text)+'</p><p class="signed">'+urls(searchLink(author,'author'),paper(p.signature||'Без автора','gray'),'aria-label="'+esc(author)+'"')+'</p></div>'
+  const batch=result.slice(offset,offset+24)
+  article.insertAdjacentHTML('beforeend',batch.map(({day,i,p,author,topic,weekly,link:target,copy})=>{
+   const link=target||dayLink(day,weekOf(day))+'#q'+(i+1)
+   return '<div class="hit">'+urls(link,paper(dateName(day),'lit'),'class="hitdate" aria-label="'+dateName(day)+'"')+' '+(weekly?urls(link,paper(topic))+'<span class="kind">недельное чтение</span>':urls(searchLink(topic,'topic'),paper(topic),'aria-label="'+esc(topic)+'"'))+
+    '<p class="ribbon">'+esc(p.text)+'</p><p class="signed">'+urls(searchLink(author,'author'),paper(p.signature||'Без автора','gray'),'aria-label="'+esc(author)+'"')+'</p>'+copyButton(copy||quoteText(p.text,p.signature),copy?'Копировать произведение':'Копировать цитату')+'</div>'
   }).join(''))
   offset+=batch.length
   more.hidden=offset>=result.length
+  more.innerHTML=paper('Ещё '+Math.min(24,Math.max(0,result.length-offset))+' из '+Math.max(0,result.length-offset))
+  $('.shown').hidden=!result.length
+  $('.shown').textContent='Показано '+offset+' из '+result.length
   enhance(article)
  }
  function options(map,kind,q,limit){
-  const list=Array.from(map).filter(([k,v])=>!q||k.includes(q)||(kind==='author'&&v.items.some(r=>r.raw.includes(q))))
+  const list=Array.from(map).filter(([k,v])=>!q||matches(q,k)||(kind==='author'&&v.items.some(r=>matches(q,r.raw))))
   list.sort(([a,x],[b,y])=>q?Number(b===q)-Number(a===q)||Number(b.startsWith(q))-Number(a.startsWith(q))||y.items.length-x.items.length:limit?y.items.length-x.items.length:a.localeCompare(b,'ru'))
   if(!list.length)return ''
   return '<section>'+ (by?'':'<h2>'+paper(kind==='author'?'Авторы':'Темы')+'</h2>')+list.filter(([,v])=>!limit||q||v.name!=='Без автора').slice(0,limit||list.length).map(([,v])=>urls(searchLink(v.name,kind),'<span>'+esc(v.name)+'</span><small>'+v.items.length+'</small>','class="option"')).join('')+'</section>'
@@ -345,24 +405,35 @@ function searchPage(index,days,weekOf){
  function update(save=true){
   clearTimeout(timer)
   const term=field.value.trim(),q=normalize(term)
-  const a=normalize(variants.get(q)||q),t=normalize(topicName(term))
+  const a=normalize(variants.get(q)||authorName(term)),t=normalize(topicName(term))
   if(save)try{history.replaceState(null,'',searchLink(term,by))}catch{}
   document.title=(term||'Поиск')+' · Круг чтения'
   $('.erase').hidden=!field.value
   root.querySelectorAll('[data-by]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.by===by)))
   const exactA=authors.get(a),exactT=topics.get(t)
-  const isAuthor=r=>exactA?r.ak===a:r.ak.includes(q)||r.raw.includes(q)
-  const isTopic=r=>exactT?r.tk===t:r.tk.includes(q)
-  result=!q?[]:all.filter(r=>by==='author'?isAuthor(r):by==='topic'?isTopic(r):by==='text'?r.text.includes(q):exactA||exactT?(!!exactA&&isAuthor(r))|| (!!exactT&&isTopic(r)):isAuthor(r)||isTopic(r)||r.text.includes(q))
+  const isAuthor=r=>r.ak===a||matches(a,r.ak)||matches(q,r.raw)
+  const isTopic=r=>matches(t,r.tk)
+  const isText=r=>matches(q,r.text)
+  result=!q?[]:all.filter(r=>by==='author'?isAuthor(r):by==='topic'?isTopic(r)||isText(r):by==='text'?isText(r):isAuthor(r)||isTopic(r)||isText(r))
+  if(q)for(const w of works){
+   const authorHit=isAuthor(w),titleHit=isTopic(w)
+   if((by==='author'&&authorHit)||(by==='topic'&&titleHit)||(!by&&(authorHit||titleHit))){
+    const first=w.ps.find(p=>p.role==='paragraph')||w.ps[0]
+    if(first)result.push({...w,p:{...first,signature:w.author==='Без автора'?'':w.author}})
+   }else if(by!=='author'){
+    for(const [i,p] of w.ps.entries())if(matches(q,normalize(p.text)))result.push({...w,p:{...p,signature:w.author==='Без автора'?'':w.author},copy:null,link:w.link+'-r'+(i+1)})
+   }
+  }
+  const dailyCount=result.filter(r=>!r.weekly).length
   offset=0
-  observer?.disconnect();article.replaceChildren()
+  observer?.disconnect();copies.clear();article.replaceChildren()
   labels.innerHTML=''
   if(!q||(!by&&!exactA&&!exactT)||(by==='author'&&!exactA)||(by==='topic'&&!exactT)){
    const lim=q?5:by?0:7
    labels.innerHTML=(!by||by==='author'?options(authors,'author',q,lim):'')+(!by||by==='topic'?options(topics,'topic',q,lim):'')
   }
   labels.classList.toggle('pair',labels.childElementCount===2)
-  $('.count').textContent=q?(result.length?'Найдено '+result.length:'Ничего не найдено'):(by==='text'?'Введи слова из цитаты':'')
+  $('.count').textContent=q?(result.length?'Найдено '+result.length+' · дневные '+dailyCount+' / недельные '+(result.length-dailyCount):'Ничего не найдено'):(by==='text'?'Введи слова из цитаты':'')
   append()
  }
  field.oninput=()=>{clearTimeout(timer);timer=setTimeout(update,115)}
@@ -427,15 +498,15 @@ async function run(){
    return dayLink(next,near?.number||find(next)?.number||find('0228')?.number||1)
   }
   document.title=index.days[day]+' · Круг чтения'
-  root.innerHTML=heading(+day.slice(2),m,index.days[day],'',true,true)+prose(items,true)+pager(adj(-1),adj(1),'день')
+  root.innerHTML=heading(+day.slice(2),m,index.days[day],'',true,true)+prose(items,true)+copyAll(items.map(p=>quoteText(p.text,p.signature)).join('\n\n'),'Копировать весь день')+pager(adj(-1),adj(1),'день')
  }else{
   const set=await get('text/w'+k)
   document.title='Неделя '+n+' · '+set[0].title
-  root.innerHTML=set.map((item,i)=>'<div id="part'+(i+1)+'">'+heading(n,w.month,item.title,item.author||'Без автора',false,!i)+prose(item.paragraphs.filter(p=>p.role!=='signature'||p.text.trim()!==item.author.trim()),false)+'</div>').join('')+pager(weekLink(n===1?weeks.length:n-1),weekLink(n===weeks.length?1:n+1),'неделя')
+  root.innerHTML=set.map((item,i)=>'<div id="part'+(i+1)+'">'+heading(n,w.month,item.title,item.author||'Без автора',false,!i)+prose(item.paragraphs.filter(p=>p.role!=='signature'||p.text.trim()!==item.author.trim()),false,item.author,i+1)+copyAll(item.title+'\n\n'+quoteText(item.paragraphs.filter(p=>p.role!=='signature'||p.text.trim()!==item.author.trim()).map(p=>p.text).join('\n\n'),item.author),'Копировать произведение')+'</div>').join('')+pager(weekLink(n===1?weeks.length:n-1),weekLink(n===weeks.length?1:n+1),'неделя')
   if(params.has('p'))document.getElementById('part'+Number(params.get('p')))?.scrollIntoView()
  }
  enhance()
- if(mode==='day'&&/^#q[0-9]+$/.test(location.hash)){
+ if((mode==='day'&&/^#q[0-9]+$/.test(location.hash))||(mode==='week'&&/^#part[0-9]+(?:-r[0-9]+)?$/.test(location.hash))){
   const el=document.getElementById(location.hash.slice(1))
   if(el)document.fonts.ready.then(()=>requestAnimationFrame(()=>el.scrollIntoView({block:'center'})))
  }
