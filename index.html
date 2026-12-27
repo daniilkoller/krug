@@ -83,6 +83,88 @@ header .light:before{inset:-9% -21%}
 .ticket{justify-self:center;width:100%;padding:.32em .28em .45em}
 .ticket .stamp b{font-size:3.3em}
 .ticket .title{margin:.46em 0 0}
+nav{gap:clamp(16px,4vw,86px)}
+nav .find-link{gap:.44em}
+.lens{display:inline-grid;place-items:center;transform:rotate(-4deg);background:var(--paper);width:1.55em;height:1.5em}
+.lens svg{width:80%;height:80%}
+.find-link:is(:hover,[aria-current]) .lens{background:var(--lit)}
+.find-link .tape{display:none}
+@keyframes rise{
+ 0%{opacity:0;transform:translateY(7%) scale(.36,.52)}
+ 36%{opacity:.94;transform:translateY(-1%) scale(.85,.91)}
+ 68%{opacity:1;transform:scale(1.055,1.08)}
+ 100%{opacity:.86;transform:none}
+}
+@keyframes glint{
+ 0%{opacity:0;transform:rotate(-11deg) scale(.5)}
+ 45%{opacity:.58;transform:rotate(-4deg) scale(.94)}
+ 100%{opacity:.28;transform:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .light:before{animation:rise 1.85s cubic-bezier(.21,.6,.33,1) both}
+ .light:after{animation:glint 2.45s cubic-bezier(.18,.62,.3,1) both}
+}
+.contents{margin-top:clamp(30px,5vw,82px)}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(48px,7vw,118px)}
+.contents section{display:block}
+.contents h2{margin:0 0 .58em;font-size:1.8em;line-height:1.16;letter-spacing:-.03em}
+.contents section+section,.columns>div+div section:first-child{margin-top:2.55em}
+.group{grid-template-columns:minmax(0,1fr) 32%;gap:3.2%;align-items:center}
+.group+.group{margin-top:1.1em}
+.day{grid-template-columns:1.34em minmax(0,1fr);gap:.68em;padding:.1em 0;line-height:1.44;scroll-margin-top:5em}
+.continuation{justify-self:center;line-height:1.2;font-size:.88em;text-align:center}
+.ticket,.ticket .stamp{min-width:0}
+.ticket .title{font-size:clamp(15px,1.23vw,19px)}
+.day .word,.finder .word{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@media(min-width:931px){.columns>div+div section:first-child{margin-top:0}}
+@media(max-width:930px){.columns{display:block}}
+.finder{width:min(35em,calc(100% - 38px));margin:clamp(36px,6vw,95px) auto 5em}
+.finder article{max-width:none;width:100%}
+.finder button{color:inherit;border:0;background:none;padding:0;min-height:44px}
+.finder .field{display:flex;align-items:center;gap:.45em;background:var(--paper);padding:0 .5em 0 .7em;transform:rotate(-.45deg)}
+.field input{appearance:none;min-width:0;width:100%;font:inherit;font-size:clamp(19px,2.1vw,30px);color:inherit;background:transparent;outline:0;border:0;border-radius:0;padding:.48em 0}
+.field input::-webkit-search-cancel-button{display:none}
+.field input::placeholder{color:#676765}
+.field:focus-within{box-shadow:0 3px 0 #e1ef8e}
+.field .erase{font:1.4em/1 Times;min-width:36px}
+.filters{display:flex;justify-content:center;gap:clamp(12px,3vw,42px);margin-top:1em}
+.filters button:is(:hover,[aria-pressed=true]),.more:hover{--stock:var(--lit)}
+.count{font-size:.86em;text-align:center;margin:1.28em 0 1em;color:#686658}
+.count:empty{margin:0}
+.matches:not(:empty){margin:1.7em 0 2.2em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:2em}
+.matches h2{font-size:1.24em;margin-bottom:.5em}
+.option{display:flex;justify-content:space-between;align-items:baseline;gap:.38em;line-height:1.23;padding:.36em 0}
+.option span{background:var(--paper);padding:.03em .16em;overflow-wrap:anywhere}
+.option:hover span{background:var(--lit)}
+.option small{color:#676765;font-variant-numeric:tabular-nums}
+.hit+.hit{margin-top:2.5em}
+.hit .ribbon{margin-top:.55em}
+.hitdate{margin-right:.45em;font-weight:600;white-space:nowrap}
+.more:not([hidden]){display:block;margin:2.5em auto}
+.passage{scroll-margin:20vh}
+.passage:target .ribbon .word:first-child{--stock:var(--lit)}
+@media(max-width:660px){
+ nav{padding-inline:3vw;gap:3vw;font-size:clamp(14px,4.14vw,19px)}
+ nav a:not(.find-link){max-width:6.5em}
+ nav .lens{width:1.92em;height:1.92em}
+ .finder .pair{display:block}
+ .matches section+section{margin-top:1.8em}
+ .finder .option{min-height:42px}
+ .field input{font-size:clamp(16px,4.85vw,21px)}
+ .filters{font-size:clamp(17px,4.95vw,20px)}
+ .contents h2{font-size:1.68em}
+ .day{gap:.5em}
+ .contents .group{grid-template-columns:minmax(0,1fr) 32%}
+}
+@media(max-width:365px){nav{gap:2vw;padding-inline:2vw;font-size:13px}.filters{gap:10px}}
+.contents .group{align-items:start}
+.contents .group .continuation{align-self:center}
+.contents h2+.group .ticket{margin-top:-3.05em}
+.contents .ticket{align-self:center}
+.contents .group:first-of-type .ticket{align-self:start}
+.contents .day .tape{min-width:0}
+a:hover .gray{color:var(--ink)}
 </style>
 </head><body>
 <nav aria-label="Чтения"></nav>
@@ -181,30 +263,148 @@ function heading(n,m,title,author,daily,first){
  return '<header class="'+(first?'':'part')+'">'+(first?glow(m)+badge:'')+'<h1 aria-label="'+esc(title)+'" class="'+(title.length>37?'long':title.length>14?'medium':'')+'">'+tape(title,true)+'</h1>'+(author?'<p class="by">'+paper(author,'lit')+'</p>':'')+'</header>'
 }
 // Limit the number of live cutouts on long works while retaining searchable, selectable text.
-function enhance(){
+let observer
+function enhance(area=document){
  const render=el=>{
   if(el.firstElementChild)return
   const text=el.textContent
   el.innerHTML='<span class="speech">'+esc(text)+'</span><span aria-hidden="true">'+tape(text)+'</span>'
  }
- const obs='IntersectionObserver' in window?new IntersectionObserver(es=>{
+ const obs=observer??=('IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es)if(e.isIntersecting){render(e.target);obs.unobserve(e.target)}
- },{rootMargin:'950px'}):null
- document.querySelectorAll('.ribbon').forEach((el,i)=>{if(i<4||!obs)render(el);else obs.observe(el)})
+ },{rootMargin:'950px'}):null)
+ area.querySelectorAll('.ribbon:not([data-ready])').forEach((el,i)=>{el.dataset.ready="";if(i<4||!obs)render(el);else obs.observe(el)})
 }
 function prose(ps,daily){
- return '<article>'+ps.map(p=>'<div class="passage"><p class="ribbon '+(p.role==='heading'?'chapter':'')+'">'+esc(p.text)+'</p>'+(daily&&p.signature?'<p class="signed">'+paper(p.signature,'gray')+'</p>':'')+'</div>').join('')+'</article>'
+ return '<article>'+ps.map((p,i)=>'<div class="passage"'+(daily?' id="q'+(i+1)+'"':'')+'><p class="ribbon '+(p.role==='heading'?'chapter':'')+'">'+esc(p.text)+'</p>'+(daily&&p.signature?'<p class="signed">'+urls(searchLink(authorName(p.signature),'author'),paper(p.signature,'gray'))+'</p>':'')+'</div>').join('')+'</article>'
 }
 function pager(prev,next,noun){
  return '<footer>'+[prev,next].map((url,i)=>url?urls(url,i?'&gt;':'&lt;','aria-label="'+(i?'Следующ':'Предыдущ')+(noun==='день'?'ий день':'ая неделя')+'"'):'<span></span>').join('')+'</footer>'
 }
+const todayDate=new Date(),today=two(todayDate.getMonth()+1)+two(todayDate.getDate())
+const genitive='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ')
+const dateName=k=>Number(k.slice(2))+' '+genitive[+k.slice(0,2)-1]
+const normalize=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+const topicName=s=>({'Единения':'Единение','Приближений Царства Божия':'Приближение Царства Божия','Приближение царства Божия':'Приближение Царства Божия'}[s]||s)
+const variants=new Map()
+for(const names of [
+ 'Марк Аврелий|Марку Аврелию','Конфуций|Конфуцию','Паскаль|Паскалю','Гёте|Гете','Сенека|Сенеке','Эпиктет|Эпиктету','Кант|Канту',
+ 'Джон Рёскин|Рёскин|Рёскину|Джону Рёскину','Иосиф Мадзини|Мадзини','Амиель|Амиелю','Эмерсон|Эмерсону','Генри Джордж|Генри Джорджу',
+ 'Лао-Тсе|Лao-Тсе|Лao-Tce|Лао-цзы|Лао-тзе','Карлейль|Карлейл|Карлейлю','Лихтенберг|Лихтенбергу','Шопенгауэр|Шопенгауэру',
+ 'Сократ|Сократу','Цицерон|Цицерону','Лессинг|Лессингу','Иоанн Златоуст|Иоанну Златоусту','Талмуд|Талмуду','Гоголь|Гоголю',
+ 'Плутарх|Плутарху','Чаннинг|Чаннингу','Спиноза|Спинозе','Фенелон|Фенелону','Гераклит|Гераклиту','Бэкон|Бэкону',
+ 'Мильтон|Мильтону','Дхаммапада|Буддийская мудрость Дхаммапада','Карпентер|Карпентеру','Ламартин|Ламартину'
+]){
+ const [name,...others]=names.split('|')
+ for(const s of [name,...others])variants.set(normalize(s),name)
+}
+function authorName(s){
+ const name=s.replace(/[\[\]]/g,'').trim().replace(/^По\s+/i,'').replace(/[.,;:]+$/,'').trim()
+ return variants.get(normalize(name))||name||'Без автора'
+}
+const searchLink=(term='',by='')=>'?search='+encodeURIComponent(term)+(by?'&by='+by:'')+(year!==2027?'&y='+year:'')
+function searchPage(index,days,weekOf){
+ const all=[],authors=new Map(),topics=new Map()
+ const add=(map,key,label,rec)=>{
+  if(!map.has(key))map.set(key,{name:label,items:[]})
+  map.get(key).items.push(rec)
+ }
+ for(const day of days){
+  const topic=topicName(index.days[day])
+  for(const [i,p] of data['text/m'+day.slice(0,2)][day].entries()){
+   const author=authorName(p.signature)
+   const rec={day,i,p,author,topic,ak:normalize(author),tk:normalize(topic),raw:normalize(p.signature),text:normalize(p.text)}
+   all.push(rec)
+   add(authors,rec.ak,author,rec);add(topics,rec.tk,topic,rec)
+  }
+ }
+ const filters=[['','Все'],['author','Авторы'],['topic','Темы'],['text','Текст']]
+ let by=filters.find(([v])=>v===params.get('by'))?.[0]||''
+ root.className='finder'
+ root.innerHTML='<form role="search"><div class="field"><input type="search" aria-label="Автор, тема или слова из цитаты" placeholder="Автор, тема или слова из цитаты" autocomplete="off" spellcheck="false" maxlength="160" enterkeyhint="search"><button type="button" class="erase" aria-label="Очистить поиск">×</button></div><div class="filters">'+filters.map(([v,t])=>'<button type="button" aria-label="'+t+'" data-by="'+v+'">'+paper(t)+'</button>').join('')+'</div></form><p class="count" role="status"></p><div class="matches"></div><article></article><button type="button" class="more" aria-label="Показать ещё">'+paper('Показать ещё')+'</button>'
+ const $=s=>root.querySelector(s),field=$('input'),more=$('.more'),article=$('article'),labels=$('.matches')
+ field.value=(params.get('search')||'').slice(0,160)
+ let result=[],offset=0,timer
+ function append(){
+  const batch=result.slice(offset,offset+12)
+  article.insertAdjacentHTML('beforeend',batch.map(({day,i,p,author,topic})=>{
+   const link=dayLink(day,weekOf(day))+'#q'+(i+1)
+   return '<div class="hit">'+urls(link,paper(dateName(day),'lit'),'class="hitdate" aria-label="'+dateName(day)+'"')+' '+urls(searchLink(topic,'topic'),paper(topic),'aria-label="'+esc(topic)+'"')+
+    '<p class="ribbon">'+esc(p.text)+'</p><p class="signed">'+urls(searchLink(author,'author'),paper(p.signature||'Без автора','gray'),'aria-label="'+esc(author)+'"')+'</p></div>'
+  }).join(''))
+  offset+=batch.length
+  more.hidden=offset>=result.length
+  enhance(article)
+ }
+ function options(map,kind,q,limit){
+  const list=Array.from(map).filter(([k,v])=>!q||k.includes(q)||(kind==='author'&&v.items.some(r=>r.raw.includes(q))))
+  list.sort(([a,x],[b,y])=>q?Number(b===q)-Number(a===q)||Number(b.startsWith(q))-Number(a.startsWith(q))||y.items.length-x.items.length:limit?y.items.length-x.items.length:a.localeCompare(b,'ru'))
+  if(!list.length)return ''
+  return '<section>'+ (by?'':'<h2>'+paper(kind==='author'?'Авторы':'Темы')+'</h2>')+list.filter(([,v])=>!limit||q||v.name!=='Без автора').slice(0,limit||list.length).map(([,v])=>urls(searchLink(v.name,kind),'<span>'+esc(v.name)+'</span><small>'+v.items.length+'</small>','class="option"')).join('')+'</section>'
+ }
+ function update(save=true){
+  clearTimeout(timer)
+  const term=field.value.trim(),q=normalize(term)
+  const a=normalize(variants.get(q)||q),t=normalize(topicName(term))
+  if(save)try{history.replaceState(null,'',searchLink(term,by))}catch{}
+  document.title=(term||'Поиск')+' · Круг чтения'
+  $('.erase').hidden=!field.value
+  root.querySelectorAll('[data-by]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.by===by)))
+  const exactA=authors.get(a),exactT=topics.get(t)
+  const isAuthor=r=>exactA?r.ak===a:r.ak.includes(q)||r.raw.includes(q)
+  const isTopic=r=>exactT?r.tk===t:r.tk.includes(q)
+  result=!q?[]:all.filter(r=>by==='author'?isAuthor(r):by==='topic'?isTopic(r):by==='text'?r.text.includes(q):exactA||exactT?(!!exactA&&isAuthor(r))|| (!!exactT&&isTopic(r)):isAuthor(r)||isTopic(r)||r.text.includes(q))
+  offset=0
+  observer?.disconnect();article.replaceChildren()
+  labels.innerHTML=''
+  if(!q||(!by&&!exactA&&!exactT)||(by==='author'&&!exactA)||(by==='topic'&&!exactT)){
+   const lim=q?5:by?0:7
+   labels.innerHTML=(!by||by==='author'?options(authors,'author',q,lim):'')+(!by||by==='topic'?options(topics,'topic',q,lim):'')
+  }
+  labels.classList.toggle('pair',labels.childElementCount===2)
+  $('.count').textContent=q?(result.length?'Найдено '+result.length:'Ничего не найдено'):(by==='text'?'Введи слова из цитаты':'')
+  append()
+ }
+ field.oninput=()=>{clearTimeout(timer);timer=setTimeout(update,115)}
+ $('form').onsubmit=e=>{e.preventDefault();update();field.blur()}
+ $('.erase').onclick=()=>{field.value='';update();field.focus()}
+ root.querySelectorAll('[data-by]').forEach(btn=>btn.onclick=()=>{by=btn.dataset.by;update()})
+ more.onclick=append
+ update(false)
+ if(!field.value)field.focus({preventScroll:true})
+}
+function contentsPage(index,id,weekLink){
+ root.className='contents'
+ document.title='Оглавление · Круг чтения'
+ const monthBlock=(name,i)=>{
+  const m=i+1
+  const groups=weeks.map(b=>{
+   const j=b.number,rows=b.rows.filter(r=>r.month===m&&r.key.startsWith(year+'-'))
+   if(!rows.length)return ''
+   const title=index.weeks[id(j)].map(v=>v.title).join(' · ')
+   const lines=rows.map(r=>{
+    const k=md(r.key)
+    return urls(dayLink(k,j),'<b>'+paper(r.day)+'</b>'+paper(index.days[k],k===today?'lit':''),'class="day" id="d'+k+'" aria-label="'+dateName(k)+' · '+esc(index.days[k])+'"')
+   }).join('')
+   const main=b.month===m
+   const tag=main?weekCap(j)+'<span class="title">'+esc(title)+'</span>':paper('неделя '+j)
+   return '<div class="group"'+(main?' id="w'+j+'"':'')+'><div>'+lines+'</div>'+urls(weekLink(j),tag,'class="'+(main?'ticket':'continuation')+'" aria-label="Неделя '+j+'. '+esc(title)+'"')+'</div>'
+  }).join('')
+  return '<section id="m'+m+'"><h2>'+paper(name)+'</h2>'+groups+'</section>'
+ }
+ const blocks=months.map(monthBlock)
+ root.innerHTML='<div class="columns"><div>'+blocks.slice(0,6).join('')+'</div><div>'+blocks.slice(6).join('')+'</div></div>'+urls('?about','Лев Толстой · Круг чтения','class="source"')
+ if(/^#(?:w\d{1,2}|d\d{4}|m\d{1,2})$/.test(location.hash))document.getElementById(location.hash.slice(1))?.scrollIntoView()
+}
+
 async function run(){
  const index=await get('index-book'),keys=Object.keys(index.weeks).sort(),days=Object.keys(index.days).sort()
  const lookup=n=>bookKey(year,n,keys)
- const mode=params.has('about')?'about':params.has('day')||params.get('list')==='days'?'day':params.has('list')||(!params.has('w')&&!params.has('d'))?'toc':'week'
- const day=params.get('day')||(params.get('list')==='days'?two(Math.min(12,Math.max(1,+params.get('m')||1)))+'01':null),d=params.get('d')
+ const mode=params.has('about')?'about':params.has('search')?'search':params.has('day')||params.get('list')==='days'?'day':params.has('list')?'toc':params.has('w')||params.has('d')?'week':'day'
+ const day=params.get('day')||(params.get('list')==='days'?two(Math.min(12,Math.max(1,+params.get('m')||1)))+'01':mode==='day'?today:null),d=params.get('d')
  const find=k=>weeks.find(w=>w.rows.some(r=>md(r.key)===k&&r.key.startsWith(year+'-')))
- const n=stamp?+stamp[2]:(find(day||d)?.number||1)
+ const weekOf=k=>find(k==='0229'&&!find(k)?'0228':k)?.number||1
+ const n=stamp?+stamp[2]:weekOf(day||d||today)
  const w=weeks[n-1]
  if(!w||params.has('w')&&!stamp||day&&!days.includes(day)||d&&!keys.includes(d))throw Error('missing')
  const k=d||lookup(n),selected=day||md(w.rows.find(r=>r.key.startsWith(year+'-')).key)
@@ -213,19 +413,12 @@ async function run(){
  if(d&&stamp){map[n]=d;try{sessionStorage.setItem('weeks'+year,JSON.stringify(map))}catch{}}
  const id=j=>keys.includes(map[j])?map[j]:lookup(j)
  const weekLink=j=>route(year,j,id(j))
- const toc='?list=weeks&w='+year+'-'+two(n)+(n>2?'#w'+n:'')
- nav.innerHTML=[['week','Недельное чтение',weekLink(n)],['day','Дневное чтение',dayLink(selected,n)],['toc','Оглавление',toc]].map(([v,t,u])=>urls(u,paper(t,v===mode?'lit':''),'aria-label="'+t+'" '+(v===mode?'aria-current="page"':''))).join('')
+ const toc='?list=weeks&w='+year+'-'+two(n)
+ const lens='<span class="lens" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round"><circle cx="10" cy="10" r="6.4"/><path d="M15 15l6 6"/></svg></span>'
+ nav.innerHTML=[['week','Недельное чтение',weekLink(n)],['day','Дневное чтение',mode==='week'?dayLink(selected,n):'?day='+today+'&w='+year+'-'+two(weekOf(today))],['toc','Оглавление',toc],['search','Поиск',searchLink()]].map(([v,t,u])=>urls(u,(v==='search'?lens:'')+paper(t,v===mode?'lit':''),'aria-label="'+t+'" '+(v==='search'?'class="find-link" ':'')+(v===mode?'aria-current="page"':''))).join('')
  if(mode==='about'){about(root);return}
- if(mode==='toc'){
-  root.className='contents'
-  root.innerHTML=sections.map((s,i)=>'<section style="--rows:'+Math.ceil(s.blocks.length/2)+'">'+s.blocks.map(b=>{
-   const j=b.number,key=id(j),title=index.weeks[key].map(v=>v.title).join(' · ')
-   const rows=b.rows.map(r=>(r.start?'<h2>'+paper(months[r.month-1])+'</h2>':'')+urls(dayLink(md(r.key),j),'<b>'+paper(r.day)+'</b>'+paper(index.days[md(r.key)]),'class="day" aria-label="'+r.day+' '+months[r.month-1]+' · '+esc(index.days[md(r.key)])+'"')).join('')
-   return '<div class="group" id="w'+j+'"><div>'+rows+'</div>'+urls(weekLink(j),weekCap(j)+'<span class="title">'+esc(title)+'</span>','class="ticket" aria-label="Неделя '+j+'. '+esc(title)+'"')+'</div>'
-  }).join('')+'</section>').join('')+urls('?about','Лев Толстой · Круг чтения','class="source"')
-  if(location.hash==='#w'+n)document.getElementById('w'+n)?.scrollIntoView()
-  return
- }
+ if(mode==='search'){searchPage(index,days,weekOf);return}
+ if(mode==='toc'){contentsPage(index,id,weekLink);return}
  if(mode==='day'){
   const items=(await get('text/m'+day.slice(0,2)))[day],m=+day.slice(0,2)
   const adj=delta=>{
@@ -242,6 +435,10 @@ async function run(){
   if(params.has('p'))document.getElementById('part'+Number(params.get('p')))?.scrollIntoView()
  }
  enhance()
+ if(mode==='day'&&/^#q[0-9]+$/.test(location.hash)){
+  const el=document.getElementById(location.hash.slice(1))
+  if(el)document.fonts.ready.then(()=>requestAnimationFrame(()=>el.scrollIntoView({block:'center'})))
+ }
 }
 run().catch(e=>{root.innerHTML='<p class="wait">'+(e.message==='missing'?'Чтение не найдено':'Не удалось открыть чтение')+'<br><a href="?list=weeks">Оглавление</a>　<button>Повторить</button></p>';root.querySelector('button').onclick=()=>location.reload()})</script>
 </body></html>
