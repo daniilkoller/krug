@@ -343,6 +343,12 @@ function enhance(area=document){
 
 const copies=new Map();let copySeq=0
 function quoteText(t,a=''){return '«'+String(t).trim()+'»'+(String(a).trim()?'\n— '+String(a).trim().replace(/\.$/,''):'')}
+function titledCopy(title,body){
+ return [String(title||'').trim(),body].filter(Boolean).join('\n\n')
+}
+function dayCopy(title,items){
+ return titledCopy(title,items.map(p=>quoteText(p.text,p.signature)).join('\n\n'))
+}
 function copyButton(value,label='Копировать цитату',whole=false){
  const id=++copySeq;copies.set(id,value)
  return '<button type="button" class="copy-quote'+(whole?' copy-whole':'')+'" data-copy="'+id+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>'+(whole?'<span>'+esc(label)+'</span>':'')+'</button>'
@@ -361,8 +367,8 @@ root.addEventListener?.('click',async e=>{
  setTimeout(()=>{delete btn.dataset.status;btn.setAttribute('aria-label',label)},1600)
 })
 
-function prose(ps,daily,author="",part=1){
- return '<article>'+ps.map((p,i)=>'<div class="passage"'+(daily?' id="q'+(i+1)+'"':' id="part'+part+'-r'+(i+1)+'"')+'><p class="ribbon '+(p.role==='heading'?'chapter':'')+'">'+esc(p.text)+'</p>'+(daily&&p.signature?'<p class="signed">'+urls(searchLink(authorName(p.signature),'author'),paper(p.signature,'gray'))+'</p>':'')+copyButton(quoteText(p.text,daily?p.signature:author))+'</div>').join('')+'</article>'
+function prose(ps,daily,title,author="",part=1){
+ return '<article>'+ps.map((p,i)=>'<div class="passage"'+(daily?' id="q'+(i+1)+'"':' id="part'+part+'-r'+(i+1)+'"')+'><p class="ribbon '+(p.role==='heading'?'chapter':'')+'">'+esc(p.text)+'</p>'+(daily&&p.signature?'<p class="signed">'+urls(searchLink(authorName(p.signature),'author'),paper(p.signature,'gray'))+'</p>':'')+copyButton(titledCopy(title,quoteText(p.text,daily?p.signature:author)))+'</div>').join('')+'</article>'
 }
 function pager(prev,next,noun,middle=''){
  return '<footer>'+[prev,next].map((url,i)=>url?urls(url,i?'&gt;':'&lt;','aria-label="'+(i?'Следующ':'Предыдущ')+(noun==='день'?'ий день':'ая неделя')+'"'):'<span></span>').join(middle)+'</footer>'
@@ -436,7 +442,7 @@ function searchPage(index,days,weekOf){
   article.insertAdjacentHTML('beforeend',batch.map(({day,i,p,author,topic,weekly,link:target,copy})=>{
    const link=target||dayLink(day,weekOf(day))+'#q'+(i+1)
    return '<div class="hit">'+urls(link,paper(dateName(day),'lit'),'class="hitdate" aria-label="'+dateName(day)+'"')+' '+(weekly?urls(link,paper(topic))+'<span class="kind">недельное чтение</span>':urls(searchLink(topic,'topic'),paper(topic),'aria-label="'+esc(topic)+'"'))+
-    '<p class="ribbon">'+esc(p.text)+'</p><p class="signed">'+urls(searchLink(author,'author'),paper(p.signature||'Без автора','gray'),'aria-label="'+esc(author)+'"')+'</p>'+copyButton(copy||quoteText(p.text,p.signature),copy?'Копировать произведение':'Копировать цитату')+'</div>'
+    '<p class="ribbon">'+esc(p.text)+'</p><p class="signed">'+urls(searchLink(author,'author'),paper(p.signature||'Без автора','gray'),'aria-label="'+esc(author)+'"')+'</p>'+copyButton(copy||titledCopy(topic,quoteText(p.text,p.signature)),copy?'Копировать произведение':'Копировать цитату')+'</div>'
   }).join(''))
   offset+=batch.length
   more.hidden=offset>=result.length
@@ -660,11 +666,11 @@ async function run(){
    return dayLink(next,near?.number||find(next)?.number||find('0228')?.number||1)
   }
   document.title=index.days[day]+' · Круг чтения'
-  root.innerHTML=heading(+day.slice(2),m,index.days[day],'',true,true)+prose(items,true)+pager(adj(-1),adj(1),'день',copyButton(items.map(p=>quoteText(p.text,p.signature)).join('\n\n'),'Копировать весь день'))
+  root.innerHTML=heading(+day.slice(2),m,index.days[day],'',true,true)+prose(items,true,topicName(index.days[day]))+pager(adj(-1),adj(1),'день',copyButton(dayCopy(topicName(index.days[day]),items),'Копировать весь день'))
  }else{
   const set=await get('text/w'+k)
   document.title='Неделя '+n+' · '+set[0].title
-  root.innerHTML=set.map((item,i)=>'<div id="part'+(i+1)+'">'+heading(n,w.month,item.title,item.author||'Без автора',false,!i)+prose(item.paragraphs.filter(p=>p.role!=='signature'||p.text.trim()!==item.author.trim()),false,item.author,i+1)+copyAll(item.title+'\n\n'+quoteText(item.paragraphs.filter(p=>p.role!=='signature'||p.text.trim()!==item.author.trim()).map(p=>p.text).join('\n\n'),item.author),'Копировать произведение')+'</div>').join('')+pager(weekLink(n===1?weeks.length:n-1),weekLink(n===weeks.length?1:n+1),'неделя')
+  root.innerHTML=set.map((item,i)=>'<div id="part'+(i+1)+'">'+heading(n,w.month,item.title,item.author||'Без автора',false,!i)+prose(item.paragraphs.filter(p=>p.role!=='signature'||p.text.trim()!==item.author.trim()),false,item.title,item.author,i+1)+copyAll(item.title+'\n\n'+quoteText(item.paragraphs.filter(p=>p.role!=='signature'||p.text.trim()!==item.author.trim()).map(p=>p.text).join('\n\n'),item.author),'Копировать произведение')+'</div>').join('')+pager(weekLink(n===1?weeks.length:n-1),weekLink(n===weeks.length?1:n+1),'неделя')
   if(params.has('p'))document.getElementById('part'+Number(params.get('p')))?.scrollIntoView()
  }
  enhance()
