@@ -522,7 +522,7 @@ let haloActive=false
 function haloButton(){
  const b=document.createElement('button')
  b.id='haloReplay';b.className='cover-link';b.title='Проиграть обложку';b.setAttribute('aria-label',b.title)
- b.innerHTML='<span class="lens" aria-hidden="true"><svg viewBox="0 0 28 28" fill="currentColor"><path transform="rotate(-35 14 14)" d="M3 19a11 11 0 0 1 22 0h-4a7 7 0 0 0-14 0Z"/></svg></span>'
+ b.innerHTML='<span class="lens" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round"><ellipse cx="12" cy="12" rx="10.6" ry="4.65" transform="rotate(-34 12 12)"/></svg></span>'
  b.onclick=()=>playHalo(false);nav.prepend(b)
 }
 function playHalo(auto){
