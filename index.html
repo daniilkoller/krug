@@ -193,6 +193,18 @@ html:has(#haloFilm){overflow:hidden}
 #haloGo:hover .cut{background:var(--lit)}
 @media(max-height:520px){#haloFilm .haloStage{width:min(96vw,59dvh);margin-bottom:9dvh}#haloGo{font-size:15px;bottom:2px}}
 #haloFilm .haloStage{container-type:inline-size}#haloGo:focus-visible{outline:1px dotted #999;outline-offset:-4px}
+#haloFilm .haloNames{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+#haloFilm .haloNames polyline{fill:none;stroke:transparent;stroke-width:19;pointer-events:stroke;stroke-linecap:round;cursor:pointer}
+#haloFilm .haloNames a:hover polyline{stroke:#f5d43566}
+#haloFilm .haloHint{position:absolute;z-index:4;top:3%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(14px,4cqw,22px);background:#fff}
+#haloFilm .haloBar{position:absolute;bottom:max(1dvh,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:clamp(8px,4vw,36px);width:100%;z-index:5}
+#haloFilm .haloBar button{position:static;margin:0;padding:9px 5px;min-height:44px;background:transparent;border:0;color:inherit;font:clamp(15px,4vw,18px) 'Times New Roman',serif;cursor:pointer}
+#haloFilm .haloList{position:absolute;inset:0 0 max(64px,calc(52px + env(safe-area-inset-bottom)));z-index:4;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#fffffff5;cursor:default;padding:4vh 5vw;align-content:center}
+#haloFilm .haloList[hidden]{display:none}
+#haloFilm .haloList div{display:flex;flex-wrap:wrap;justify-content:center;max-width:740px;margin:auto;gap:4px 15px}
+#haloFilm .haloList a{font-size:clamp(18px,4.6vw,27px);min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+#haloFilm .haloList a:hover,#haloFilm .haloList a:focus-visible{background:var(--lit)}
+@media(max-height:650px){#haloFilm .haloStage{width:min(97vw,58dvh);margin-bottom:10dvh}}
 </style>
 </head><body>
 <nav aria-label="Чтения"></nav>
@@ -496,6 +508,36 @@ function playHalo(auto){
  film.setAttribute('aria-label','Круг чтения. Мысли вне времени, расположенные во времени.')
  film.innerHTML=glow(new Date().getMonth()+1)+'<div class="haloStage" aria-hidden="true"></div><button id="haloGo">'+paper(auto?'Читать сегодня →':'К чтению →')+'</button>'
  const stage=film.querySelector('.haloStage'),go=film.querySelector('button'),light=film.querySelector('.light')
+ const names=[["Сократ",[[710,302],[719,301],[727,301],[735,300],[743,299],[752,298]]],["Платон",[[763,298],[772,297],[781,297],[790,296],[799,296],[808,295]]],["Марк Аврелий",[[821,294],[831,292],[839,289],[846,286],[855,281],[862,275],[868,269],[872,263],[876,256],[877,247],[875,238]]],["Эпиктет",[[869,229],[862,223],[854,218],[846,214],[838,210],[831,206],[824,203]]],["Сенека",[[814,199],[807,196],[799,193],[791,191],[783,189],[774,187]]],["Лао-цзы",[[763,184],[754,182],[745,180],[736,179],[728,177],[719,176]]],["Будда",[[708,175],[700,174],[691,173],[682,172],[673,171]]],["Паскаль",[[661,170],[652,170],[644,170],[636,170],[626,170],[617,170],[608,170]]],["Руссо",[[599,170],[590,170],[582,170],[574,170],[566,171]]],["Вольтер",[[555,171],[547,172],[538,172],[530,172],[523,172],[515,173],[508,173]]],["Кант",[[497,173],[488,174],[479,174],[470,175]]],["Шопенгауэр",[[458,176],[447,177],[439,178],[430,179],[421,180],[413,182],[405,183],[397,185],[389,187],[382,189]]],["Эмерсон",[[372,193],[364,197],[356,201],[349,205],[343,210],[336,215],[329,220]]],["Плутарх",[[320,228],[314,235],[309,243],[305,251],[303,259],[303,267],[305,275]]],["Цицерон",[[310,286],[316,293],[323,299],[330,303],[337,306],[344,310],[353,313]]],["Монтескье",[[365,316],[375,318],[384,319],[393,320],[400,321],[408,321],[417,321],[425,321],[432,321]]],["Лессинг",[[443,321],[452,321],[460,321],[468,320],[477,320],[486,320],[494,319]]],["Рёскин",[[504,319],[511,319],[519,318],[528,318],[537,318],[546,317]]],["Лев Толстой",[[558,317],[566,317],[575,317],[584,317],[592,317],[601,317],[609,317],[617,317],[626,317],[635,317]]]]
+ const bar=document.createElement('div'),menu=document.createElement('button'),list=document.createElement('section')
+ bar.className='haloBar';menu.type='button';menu.setAttribute('aria-label','Авторы');menu.setAttribute('aria-expanded','false')
+ menu.innerHTML=paper('Авторы');bar.append(menu,go)
+ list.className='haloList';list.hidden=true
+ list.innerHTML='<div>'+names.map(([n])=>urls(searchLink(n,'author'),paper(n),'aria-label="'+n+'"')).join('')+'</div>'
+ film.append(list,bar)
+ const hint=document.createElement('span')
+ hint.className='haloHint'
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 1200 1697');svg.setAttribute('class','haloNames')
+ for(const [name,pts] of names){
+  const a=document.createElementNS(svg.namespaceURI,'a'),line=document.createElementNS(svg.namespaceURI,'polyline')
+  a.setAttribute('href',searchLink(name,'author'));a.setAttribute('tabindex','-1');a.setAttribute('aria-label',name)
+  line.setAttribute('points',pts.join(' '));a.append(line);svg.append(a)
+  a.onpointerenter=()=>{hint.innerHTML=paper(name,'lit')}
+  a.onpointerleave=()=>{hint.textContent=''}
+ }
+ stage.append(svg,hint)
+ function toggleNames(){
+  list.hidden=!list.hidden
+  menu.setAttribute('aria-expanded',String(!list.hidden))
+  menu.setAttribute('aria-label',list.hidden?'Авторы':'К обложке')
+  menu.innerHTML=paper(list.hidden?'Авторы':'К обложке',list.hidden?'':'lit')
+  hint.textContent=''
+  if(!list.hidden){list.scrollTop=0;list.querySelector('a').focus({preventScroll:true})}
+  else menu.focus({preventScroll:true})
+ }
+ menu.onclick=toggleNames
+
  document.body.append(film)
  const muted=matchMedia('(prefers-reduced-motion: reduce)').matches
  let leaving=false,timeout,watch
@@ -509,11 +551,15 @@ function playHalo(auto){
   film.animate([{opacity:1},{opacity:0}],{duration:720,easing:'ease-in-out',fill:'forwards'}).finished.then(finish,finish)
  }
  function key(e){
-  if(e.key==='Escape'){e.preventDefault();exit()}
-  if(e.key==='Tab'){e.preventDefault();go.focus({preventScroll:true})}
+  if(e.key==='Escape'){e.preventDefault();if(!list.hidden)toggleNames();else exit()}
+  if(e.key==='Tab'){
+   const choices=[...(list.hidden?[]:list.querySelectorAll('a')),menu,go]
+   const i=choices.indexOf(document.activeElement)
+   e.preventDefault();choices[(i+(e.shiftKey?-1:1)+choices.length)%choices.length].focus()
+  }
  }
  document.addEventListener('keydown',key)
- film.onclick=exit;if(!auto)go.focus({preventScroll:true})
+ film.onclick=e=>{if(!e.target.closest('a,.haloList')&&!menu.contains(e.target))exit()};if(!auto)go.focus({preventScroll:true})
  const img=new Image()
  watch=setTimeout(exit,8000)
  img.onerror=exit
@@ -532,6 +578,7 @@ function playHalo(auto){
     else if(!muted){
      const halo=i===1||i===2,delay=i<3?(halo?240:0):1050
      el.animate([{opacity:0,transform:halo?'translateY(25%) scale(.91)':'translateY(14%)'},{opacity:1,transform:'none'}],{duration:1550,delay,easing:ease,fill:'both'})
+     if(i===2)svg.animate([{translate:'0 0'},{translate:'0 -.6%'},{translate:'0 0'}],{delay:1850,duration:6700,iterations:Infinity,easing:'ease-in-out'})
      if(halo)el.animate([{translate:'0 0'},{translate:'0 -6%'},{translate:'0 0'}],{delay:1850,duration:6700,iterations:Infinity,easing:'ease-in-out'})
     }
    }
@@ -549,7 +596,8 @@ function playHalo(auto){
      el.animate([{transform:offset(extent),opacity:1},{transform:'translateX('+sign*102+'vw)',opacity:0}],{delay:111000+phase*2600,duration:4300,easing:'cubic-bezier(.49,0,.38,1)',fill:'forwards'})
     })
    }
-   timeout=setTimeout(exit,119280)
+   function done(){if(list.hidden)exit();else timeout=setTimeout(done,1500)}
+   timeout=setTimeout(done,119280)
   }catch{exit()}
  }
  img.src='./halo-v1.webp'
