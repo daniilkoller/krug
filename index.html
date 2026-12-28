@@ -181,9 +181,7 @@ a:hover .gray{color:var(--ink)}
 .hit .kind{font-size:.77em;color:#666;margin-left:.5em}
 .finder .shown{font-size:.8em;color:#777;text-align:center;margin:1.2em auto .6em}
 .more[hidden],.shown[hidden]{display:none}
-#haloReplay{border:0;cursor:pointer;padding:0;flex:none;font:inherit;color:inherit;transform:rotate(4deg)}
-#haloReplay:hover,#haloReplay:focus-visible{background:var(--lit)}
-@media(max-width:620px){nav:has(#haloReplay){gap:2vw;padding-inline:1vw;font-size:clamp(11px,3.55vw,18px)}nav #haloReplay{width:1.9em;height:1.9em}}
+#haloReplay{border:0;cursor:pointer;padding:0;font:inherit;color:inherit}
 #haloFilm{position:fixed;inset:0;overflow:hidden;background:white;z-index:10000;isolation:isolate;cursor:pointer;touch-action:manipulation;user-select:none;display:grid;place-items:center}
 html:has(#haloFilm){overflow:hidden}
 #haloFilm .light{inset:-12% -8%;opacity:.94;mask-image:none}
@@ -205,6 +203,33 @@ html:has(#haloFilm){overflow:hidden}
 #haloFilm .haloList a{font-size:clamp(18px,4.6vw,27px);min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
 #haloFilm .haloList a:hover,#haloFilm .haloList a:focus-visible{background:var(--lit)}
 @media(max-height:650px){#haloFilm .haloStage{width:min(97vw,58dvh);margin-bottom:10dvh}}
+
+nav:has(#haloReplay){
+ display:grid;grid-template-columns:1fr max-content max-content max-content 1fr;
+ column-gap:clamp(20px,3.8vw,64px);padding-inline:clamp(16px,5vw,110px);
+ font-size:clamp(16px,1.55vw,23px)
+}
+nav #haloReplay,nav .find-link{display:grid;place-items:center;min-height:44px;min-width:44px}
+nav #haloReplay{justify-self:start;background:none;transform:none;width:auto;height:auto}
+nav .find-link{justify-self:end}
+nav .find-link .tape{display:none}
+nav #haloReplay .lens{transform:rotate(3deg)}
+nav #haloReplay:is(:hover,:focus-visible) .lens,nav .find-link:focus-visible .lens{background:var(--lit)}
+nav a:not(.find-link){max-width:none;justify-content:center;white-space:nowrap}
+footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+footer a:first-child{justify-self:start}
+footer a:last-child{justify-self:end;grid-column:3}
+footer .copy-quote{grid-column:2;position:relative;inset:auto;display:grid;place-items:center;opacity:1;width:48px;height:48px;padding:0}
+footer .copy-quote svg{width:26px;height:26px;stroke-width:1.55}
+footer .copy-quote:is(:hover,:focus-visible){background:var(--lit)}
+footer .copy-quote[data-status]::after{left:50%;right:auto;transform:translateX(-50%)}
+@media(max-width:740px){
+ nav:has(#haloReplay){padding-inline:1vw;column-gap:clamp(4px,2.4vw,16px);font-size:clamp(11px,3.5vw,18px)}
+ nav a:not(.find-link) .word{display:block;margin:auto}
+ nav #haloReplay,nav .find-link{min-width:clamp(32px,10.5vw,44px)}
+ nav .lens{width:1.85em;height:1.85em}
+}
+@media(max-width:360px){nav:has(#haloReplay){column-gap:1.65vw;font-size:3.47vw}}
 </style>
 </head><body>
 <nav aria-label="Чтения"></nav>
@@ -339,8 +364,8 @@ root.addEventListener?.('click',async e=>{
 function prose(ps,daily,author="",part=1){
  return '<article>'+ps.map((p,i)=>'<div class="passage"'+(daily?' id="q'+(i+1)+'"':' id="part'+part+'-r'+(i+1)+'"')+'><p class="ribbon '+(p.role==='heading'?'chapter':'')+'">'+esc(p.text)+'</p>'+(daily&&p.signature?'<p class="signed">'+urls(searchLink(authorName(p.signature),'author'),paper(p.signature,'gray'))+'</p>':'')+copyButton(quoteText(p.text,daily?p.signature:author))+'</div>').join('')+'</article>'
 }
-function pager(prev,next,noun){
- return '<footer>'+[prev,next].map((url,i)=>url?urls(url,i?'&gt;':'&lt;','aria-label="'+(i?'Следующ':'Предыдущ')+(noun==='день'?'ий день':'ая неделя')+'"'):'<span></span>').join('')+'</footer>'
+function pager(prev,next,noun,middle=''){
+ return '<footer>'+[prev,next].map((url,i)=>url?urls(url,i?'&gt;':'&lt;','aria-label="'+(i?'Следующ':'Предыдущ')+(noun==='день'?'ий день':'ая неделя')+'"'):'<span></span>').join(middle)+'</footer>'
 }
 const todayDate=new Date(),today=two(todayDate.getMonth()+1)+two(todayDate.getDate())
 const genitive='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ')
@@ -496,9 +521,9 @@ const haloParts=[[146,223,0,1338,257],[303,173,259,860,218],[293,159,479,893,258
 let haloActive=false
 function haloButton(){
  const b=document.createElement('button')
- b.id='haloReplay';b.className='lens';b.title='Проиграть обложку';b.setAttribute('aria-label',b.title)
- b.innerHTML='<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="14" cy="6" rx="10" ry="3"/><path d="M14 12Q8 9 3 12V24Q8 21 14 24Q20 21 25 24V12Q20 9 14 12V24"/></svg>'
- b.onclick=()=>playHalo(false);nav.append(b)
+ b.id='haloReplay';b.className='cover-link';b.title='Проиграть обложку';b.setAttribute('aria-label',b.title)
+ b.innerHTML='<span class="lens" aria-hidden="true"><svg viewBox="0 0 28 28" fill="currentColor"><path transform="rotate(-35 14 14)" d="M3 19a11 11 0 0 1 22 0h-4a7 7 0 0 0-14 0Z"/></svg></span>'
+ b.onclick=()=>playHalo(false);nav.prepend(b)
 }
 function playHalo(auto){
  if(haloActive)return
@@ -635,7 +660,7 @@ async function run(){
    return dayLink(next,near?.number||find(next)?.number||find('0228')?.number||1)
   }
   document.title=index.days[day]+' · Круг чтения'
-  root.innerHTML=heading(+day.slice(2),m,index.days[day],'',true,true)+prose(items,true)+copyAll(items.map(p=>quoteText(p.text,p.signature)).join('\n\n'),'Копировать весь день')+pager(adj(-1),adj(1),'день')
+  root.innerHTML=heading(+day.slice(2),m,index.days[day],'',true,true)+prose(items,true)+pager(adj(-1),adj(1),'день',copyButton(items.map(p=>quoteText(p.text,p.signature)).join('\n\n'),'Копировать весь день'))
  }else{
   const set=await get('text/w'+k)
   document.title='Неделя '+n+' · '+set[0].title
