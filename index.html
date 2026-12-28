@@ -181,6 +181,18 @@ a:hover .gray{color:var(--ink)}
 .hit .kind{font-size:.77em;color:#666;margin-left:.5em}
 .finder .shown{font-size:.8em;color:#777;text-align:center;margin:1.2em auto .6em}
 .more[hidden],.shown[hidden]{display:none}
+#haloReplay{border:0;cursor:pointer;padding:0;flex:none;font:inherit;color:inherit;transform:rotate(4deg)}
+#haloReplay:hover,#haloReplay:focus-visible{background:var(--lit)}
+@media(max-width:620px){nav:has(#haloReplay){gap:2vw;padding-inline:1vw;font-size:clamp(11px,3.55vw,18px)}nav #haloReplay{width:1.9em;height:1.9em}}
+#haloFilm{position:fixed;inset:0;overflow:hidden;background:white;z-index:10000;isolation:isolate;cursor:pointer;touch-action:manipulation;user-select:none;display:grid;place-items:center}
+html:has(#haloFilm){overflow:hidden}
+#haloFilm .light{inset:-12% -8%;opacity:.94;mask-image:none}
+#haloFilm .haloStage{position:relative;width:min(99vw,65dvh);aspect-ratio:1200/1697;margin-bottom:4dvh;pointer-events:none}
+#haloFilm canvas{position:absolute;display:block;max-width:none;transform-origin:center}
+#haloGo{position:absolute;bottom:max(2dvh,env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:fit-content;font:18px 'Times New Roman',serif;color:inherit;padding:10px 14px;cursor:pointer;background:transparent;border:0}
+#haloGo:hover .cut{background:var(--lit)}
+@media(max-height:520px){#haloFilm .haloStage{width:min(96vw,59dvh);margin-bottom:9dvh}#haloGo{font-size:15px;bottom:2px}}
+#haloFilm .haloStage{container-type:inline-size}#haloGo:focus-visible{outline:1px dotted #999;outline-offset:-4px}
 </style>
 </head><body>
 <nav aria-label="Чтения"></nav>
@@ -468,6 +480,82 @@ function contentsPage(index,id,weekLink){
  if(/^#(?:w\d{1,2}|d\d{4}|m\d{1,2})$/.test(location.hash))document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 
+const haloParts=[[146,223,0,1338,257],[303,173,259,860,218],[293,159,479,893,258],[215,1506,739,1050,113],[109,1573,854,878,117],[692,1575,973,594,108],[306,388,1083,906,68],[319,425,1153,846,71],[289,499,1226,896,80],[345,541,1308,759,69],[310,582,1379,839,75],[314,627,1456,849,74],[234,661,1532,1100,93],[290,701,1627,887,90],[310,745,1719,804,77],[298,817,1798,828,68],[354,853,1868,636,69],[278,888,1939,888,77],[261,923,2018,965,78],[220,967,2098,1071,71],[420,784,2171,468,68],[88,1010,2241,1293,75],[170,1056,2318,1170,74],[169,1101,2394,1176,77],[177,1144,2473,1355,80],[164,1192,2555,1205,69],[244,1237,2626,968,68],[236,1284,2696,927,68],[359,1331,2766,1025,68],[318,1377,2836,914,68],[291,1420,2906,1082,69],[256,1456,2977,1077,74],[296,463,3053,885,77]]
+let haloActive=false
+function haloButton(){
+ const b=document.createElement('button')
+ b.id='haloReplay';b.className='lens';b.title='Проиграть обложку';b.setAttribute('aria-label',b.title)
+ b.innerHTML='<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="14" cy="6" rx="10" ry="3"/><path d="M14 12Q8 9 3 12V24Q8 21 14 24Q20 21 25 24V12Q20 9 14 12V24"/></svg>'
+ b.onclick=()=>playHalo(false);nav.append(b)
+}
+function playHalo(auto){
+ if(haloActive)return
+ haloActive=true
+ const film=document.createElement('section'),prior=document.activeElement
+ film.id='haloFilm';film.setAttribute('role','dialog');film.setAttribute('aria-modal','true')
+ film.setAttribute('aria-label','Круг чтения. Мысли вне времени, расположенные во времени.')
+ film.innerHTML=glow(new Date().getMonth()+1)+'<div class="haloStage" aria-hidden="true"></div><button id="haloGo">'+paper(auto?'Читать сегодня →':'К чтению →')+'</button>'
+ const stage=film.querySelector('.haloStage'),go=film.querySelector('button'),light=film.querySelector('.light')
+ document.body.append(film)
+ const muted=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let leaving=false,timeout,watch
+ const ease='cubic-bezier(.22,.74,.18,1)'
+ function exit(){
+  if(leaving)return
+  leaving=true;clearTimeout(timeout);clearTimeout(watch)
+  document.removeEventListener('keydown',key)
+  const finish=()=>{film.remove();haloActive=false;if(prior?.isConnected)prior.focus({preventScroll:true})}
+  if(muted||!film.animate)return finish()
+  film.animate([{opacity:1},{opacity:0}],{duration:720,easing:'ease-in-out',fill:'forwards'}).finished.then(finish,finish)
+ }
+ function key(e){
+  if(e.key==='Escape'){e.preventDefault();exit()}
+  if(e.key==='Tab'){e.preventDefault();go.focus({preventScroll:true})}
+ }
+ document.addEventListener('keydown',key)
+ film.onclick=exit;if(!auto)go.focus({preventScroll:true})
+ const img=new Image()
+ watch=setTimeout(exit,8000)
+ img.onerror=exit
+ img.onload=()=>{
+  if(leaving)return
+  clearTimeout(watch)
+  try{
+   const bands=[]
+   for(const [i,[x,y,top,w,h]] of haloParts.entries()){
+    const el=document.createElement('canvas')
+    el.width=w;el.height=h
+    el.getContext('2d').drawImage(img,0,top,w,h,0,0,w,h)
+    el.style.cssText='left:'+x/12+'%;top:'+y/16.97+'%;width:'+w/18+'%;height:auto'
+    stage.append(el)
+    if(i>5)bands.push({el,y,x,w})
+    else if(!muted){
+     const halo=i===1||i===2,delay=i<3?(halo?240:0):1050
+     el.animate([{opacity:0,transform:halo?'translateY(25%) scale(.91)':'translateY(14%)'},{opacity:1,transform:'none'}],{duration:1550,delay,easing:ease,fill:'both'})
+     if(halo)el.animate([{translate:'0 0'},{translate:'0 -6%'},{translate:'0 0'}],{delay:1850,duration:6700,iterations:Infinity,easing:'ease-in-out'})
+    }
+   }
+   if(!muted){
+    light.animate([{transform:'scale(.90)'},{transform:'scale(1.09)'}],{duration:6200,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})
+    bands.sort((a,b)=>a.y-b.y).forEach(({el,y,x,w},j)=>{
+     const sign=j%2?1:-1,phase=(y-390)/1120
+     const edge=(sign<0?600-x:x+w/1.5-600)/12
+     const offset=(v)=>'translateX('+(sign<0?'calc(-1 * ':'')+'min('+v+'vw, calc(48vw - '+edge+'cqw))'+(sign<0?')':'')+')'
+     const extent=(.065+.08*Math.sin(phase*Math.PI))*100
+     el.animate([{opacity:0,transform:'translateY(26%)'},{opacity:1,transform:'none'}],{duration:1050,delay:260+phase*750,easing:ease,fill:'backwards'})
+     const start=2350+phase*1550
+     el.animate([{transform:'none',easing:'cubic-bezier(.45,0,.2,1)'},{transform:offset(extent)}],{delay:start,duration:3900,fill:'forwards'})
+     el.animate([{transform:offset(extent),easing:'ease-in-out'},{transform:offset(2+phase*2),easing:'ease-in-out'},{transform:offset(extent)}],{delay:start+3900,duration:16500,iterations:6,easing:'linear',fill:'forwards'})
+     el.animate([{transform:offset(extent),opacity:1},{transform:'translateX('+sign*102+'vw)',opacity:0}],{delay:111000+phase*2600,duration:4300,easing:'cubic-bezier(.49,0,.38,1)',fill:'forwards'})
+    })
+   }
+   timeout=setTimeout(exit,119280)
+  }catch{exit()}
+ }
+ img.src='./halo-v1.webp'
+}
+if(params.get('cover')==='1'&&[...params.keys()].every(k=>k==='cover'))playHalo(true)
+
 async function run(){
  const index=await get('index-book'),keys=Object.keys(index.weeks).sort(),days=Object.keys(index.days).sort()
  const lookup=n=>bookKey(year,n,keys)
@@ -487,6 +575,7 @@ async function run(){
  const toc='?list=weeks&w='+year+'-'+two(n)
  const lens='<span class="lens" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round"><circle cx="10" cy="10" r="6.4"/><path d="M15 15l6 6"/></svg></span>'
  nav.innerHTML=[['week','Недельное чтение',weekLink(n)],['day','Дневное чтение',mode==='week'?dayLink(selected,n):'?day='+today+'&w='+year+'-'+two(weekOf(today))],['toc','Оглавление',toc],['search','Поиск',searchLink()]].map(([v,t,u])=>urls(u,(v==='search'?lens:'')+paper(t,v===mode?'lit':''),'aria-label="'+t+'" '+(v==='search'?'class="find-link" ':'')+(v===mode?'aria-current="page"':''))).join('')
+ haloButton()
  if(mode==='about'){about(root);return}
  if(mode==='search'){searchPage(index,days,weekOf);return}
  if(mode==='toc'){contentsPage(index,id,weekLink);return}
